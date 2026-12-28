@@ -6,7 +6,7 @@
 3. **Grok**: xAI, Grok 4.7 (model id `grok-4.7`), via Grok CLI 2.0.25.
    Codebook D8v1 draft, pilot encodings (all 19 scored turns), claim ledgers, proof review, design critique.
 4. **Gemini**: Google, Gemini 4 Carbon (model id `gemini-4-carbon-high`), via Antigravity CLI (`agy`) 1.5.27.
-   Design reviews, naming, review of the plan; out of quota during part of the pilot (2026-12-28 01:26-04:04).
+   Design reviews, naming, review of the plan.
 
 Other models used as tools, not authors: Qwen3 8B (local, via Ollama 0.40.17) as a tokenizer; members of the debate team
 whose past messages form the corpus (Claude Sonnet/Haiku/Fable, Grok 4.6, DeepSeek, Qwen 3.5).
