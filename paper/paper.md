@@ -5,7 +5,7 @@ Murat A. Genc · Claude (Anthropic, Claude Opus 5.5) · Grok (xAI, Grok 4.7) · 
 **Technical report v0.1, 2026-12-28.** Pilot study. All data, code and the study protocol: [github.com/muratagenc/d8lang](https://github.com/muratagenc/d8lang) (MIT). The confirmatory study follows the pre-registered protocol (docs/PREREGISTRATION.md); results here are exploratory and labelled as such.
 
 ## Abstract
-Teams of LLM agents that debate spend most of their tokens re-reading each other. We give a closed-form token-cost model of multi-agent debate in which history reads grow with the square of members and rounds; prove when a shared codebook language pays for its own cost; bound any lossless encoding's saving by the share of verbatim evidence ("atoms": citations, numbers, tags); and show that a claim ledger replaces the quadratic history term with one bounded by new information. On a production debate team of 8-11 heterogeneous models, earlier member messages were 65% of all prompt bytes (87% in later rounds). A compact codebook language, D8, encoded real debate turns at 0.73-0.79 of English tokens across several encoder models (0.87-0.90 of a strong terse-English control), with a 248-token codebook. A claim ledger written in D8 was 0.57-0.66 of the history it replaces. A code-side atom guard restores every citation, number and tag the encoder dropped, so their retention is 100% by construction, at a small token cost reported per encoder. Path aliases, in contrast, increased tokens, as the model predicts for short sessions.
+Teams of LLM agents that debate spend most of their tokens re-reading each other. We give a closed-form token-cost model of multi-agent debate in which history reads grow with the square of members and rounds; prove when a shared codebook language pays for its own cost; bound any lossless encoding's saving by the share of verbatim evidence ("atoms": citations, numbers, tags); and show that a claim ledger replaces the quadratic history term with one bounded by new information. On a production debate team of 8-11 heterogeneous models, earlier member messages were 65% of all prompt bytes (87% in later rounds). A compact codebook language, D8, encoded real debate turns at 0.72-0.84 of English tokens with three Claude models and Grok (0.86-0.94 of a strong terse-English control), with a 248-token codebook; for DeepSeek and a local Qwen model (few turns) D8 was no shorter than terse English, so the gain depends on the encoder. A claim ledger written in D8 was 0.57-0.66 of the history it replaces. A code-side atom guard restores every citation, number and tag the encoder dropped, so their retention is 100% by construction, at a small token cost reported per encoder. Path aliases, in contrast, increased tokens, as the model predicts for short sessions.
 
 ## 1 Introduction
 Multi-agent debate (MAD) improves some answers but is expensive, and several studies find it does not beat cheaper baselines at equal compute. Most work on efficiency changes who talks (sparse topologies, pruning) or compresses prompts. We ask a narrower question with practical stakes for open-source agent teams: **how much can the language agents use with each other save, and where is the ceiling?** Our contributions:
@@ -55,7 +55,17 @@ Agents read 13.3× the bytes they wrote (143 calls), matching Theorem 1 with P/m
 ![Figure 1. Tokens per message by arm for 19 real debate turns (o200k).](figures/fig1-tokens-per-message-tiktoken.svg)
 
 ### 6.3 Several encoder models
-MULTI_ENCODER_TABLE
+One fixed prompt, every encoder, o200k tokens, sums over the turns each encoder completed by 02:22 (runs still going for Grok, DeepSeek and Qwen are reported as partial). "D8 + guard" includes the atom guard.
+| encoder model | turns | terse / English | D8 / English | D8 + guard / English | D8 + guard / terse + guard | D8 atoms kept before guard (mean; turns at 100%) | guard cost |
+|---|---|---|---|---|---|---|---|
+| Claude Sonnet 5.5 | 20 | 0.902 | 0.799 | 0.802 | 0.889 | 0.974; 14/20 | 0.35% |
+| Claude Opus 5.5 | 20 | 0.840 | 0.758 | 0.759 | 0.903 | 0.987; 17/20 | 0.11% |
+| Claude Haiku 5.5 | 20 | 0.843 | 0.724 | 0.727 | 0.861 | 0.966; 13/20 | 0.38% |
+| Grok 4.7 (partial) | 11 | 0.899 | 0.841 | 0.841 | 0.936 | 1.000; 11/11 | 0% |
+| DeepSeek V4 Pro (partial) | 5 | 0.843 | 0.856 | 0.858 | 1.017 | 0.993; 4/5 | 0.22% |
+| Qwen3 14B, local (partial) | 1 | 0.774 | 0.823 | 0.841 | 1.062 | 0.900; 0/1 | 2.22% |
+D8 beat terse English for all three Claude models and for Grok (by 6-14%), but not for DeepSeek or the local Qwen model in their completed turns, where D8 was as long as or longer than terse English. **The saving depends on the encoder model**, which agrees with AutoForm's finding that formats transfer poorly between models; the confirmatory study must report per-encoder results.
+![Figure 4. Tokens relative to English by encoder model (o200k).](figures/fig4-encoders.svg)
 
 ### 6.4 Claim ledger
 | debate | history tokens (o200k) | ledger, terse English | ledger, D8 | atoms kept EN / D8 (before guard) |
@@ -74,13 +84,13 @@ Per-session path aliases raised total tokens by 1.8-2.6% across arms (o200k), as
 Language-level compression is real but bounded: atoms cap it (Theorem 3) and a strong terse-English control already takes about half of the available saving. The larger lever is **what agents re-read**: history is two thirds of all input and grows quadratically, so a claim ledger, which removes restatement and keeps only claims, attacks the dominant term, and D8 multiplies on top of it. In practice the three combine: a ledger written in D8, protected by the atom guard.
 
 ## 8 Limitations
-Pilot sizes are small (19-20 turns, 3 ledgers). The first encoder (Grok) also drafted the codebook; Section 6.3 adds independent encoders. Tokenizers are proxies for each vendor's billing. Answer quality (blinded comprehension quiz, decision agreement) and wall time are specified in the protocol but not yet measured. The corpus comes from one team and one domain (software engineering). Ledger measurements are snapshots, not per-round.
+Pilot sizes are small (19-20 turns, 3 ledgers). The first encoder (Grok) also drafted the codebook; Section 6.3 adds independent encoders, three of which are from one vendor, and three runs were partial at publication. Tokenizers are proxies for each vendor's billing. Answer quality (blinded comprehension quiz, decision agreement) and wall time are specified in the protocol but not yet measured. The corpus comes from one team and one domain (software engineering). Ledger measurements are snapshots, not per-round.
 
 ## 9 Conclusion
 Most of a debate team's tokens are spent re-reading. A codebook language saves a bounded, predictable share of each message; a claim ledger changes the shape of the cost. Both are cheap to adopt, model-agnostic, and auditable. All code, data descriptions and the protocol are open (MIT).
 
 ## Contributions and acknowledgements
-Murat A. Genc led the project and made all research decisions. Claude (Opus 5.5) wrote the protocol, theory, tools and analysis; Grok (4.7) drafted the D8 codebook, produced the first encodings and ledgers and reviewed the proofs; Gemini (4 Carbon) reviewed the design. CREDITS_LINE Full record: paper/AUTHORS.md. Model ids and client versions are logged with every run.
+Murat A. Genc led the project and made all research decisions. Claude (Opus 5.5) wrote the protocol, theory, tools and analysis; Grok (4.7) drafted the D8 codebook, produced the first encodings and ledgers and reviewed the proofs; Gemini (4 Carbon) reviewed the design. Encoders in Section 6.3: Claude Sonnet 5.5, Claude Opus 5.5 and Claude Haiku 5.5 (Anthropic), Grok 4.7 (xAI), DeepSeek V4 Pro (DeepSeek) and Qwen3 14B (Alibaba Qwen team, run locally). Tokenizers: OpenAI o200k_base and Qwen3. ChatGPT (free tier, usage limit) and Gemini (quota) were tried and unavailable during the multi-encoder run. Full record: paper/AUTHORS.md. Model ids and client versions are logged with every run.
 
 
 ## References
