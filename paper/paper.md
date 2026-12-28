@@ -83,6 +83,27 @@ Most of a debate team's tokens are spent re-reading. A codebook language saves a
 Murat A. Genc led the project and made all research decisions. Claude (Opus 5.5) wrote the protocol, theory, tools and analysis; Grok (4.7) drafted the D8 codebook, produced the first encodings and ledgers and reviewed the proofs; Gemini (4 Carbon) reviewed the design. CREDITS_LINE Full record: paper/AUTHORS.md. Model ids and client versions are logged with every run.
 
 
+## References
+1. Chen et al. AutoForm: beyond natural language for LLM agent communication. arXiv:2402.18439.
+2. Marro et al. Agora: a scalable communication protocol for networks of LLMs. arXiv:2410.11905.
+3. Xu et al. Chain of Draft: thinking faster by writing less. arXiv:2502.18600.
+4. Renze & Guven. The benefits of a concise chain of thought. arXiv:2401.05618.
+5. Aytes et al. Sketch-of-Thought. arXiv:2503.05179.
+6. Han et al. Token-budget-aware LLM reasoning (TALE). arXiv:2412.18547.
+7. Pan et al. LLMLingua-2. Findings of ACL 2024.
+8. Li et al. Improving multi-agent debate with sparse communication topology. Findings of EMNLP 2024.
+9. Zeng et al. S2-MAD: breaking the token barrier in multi-agent debate. NAACL 2025.
+10. Zhang et al. AgentPrune: cut the crap, economical communication pipeline for LLM multi-agent systems. ICLR 2025.
+11. Du et al. Improving factuality and reasoning in language models through multiagent debate. arXiv:2305.14325.
+12. Zhang et al. If multi-agent debate is the answer, what is the question? arXiv:2502.08788.
+13. Smit et al. Should we be going MAD? A look at multi-agent debate strategies for LLMs. arXiv:2311.17371.
+14. Singh. Agent communication languages: rethinking the principles. IEEE Computer, 1998.
+15. Motwani et al. Secret collusion among generative AI agents. arXiv:2402.07510.
+16. Roger & Greenblatt. Preventing language models from hiding their reasoning. arXiv:2310.18512.
+17. Petrov et al. Language model tokenizers introduce unfairness between languages. arXiv:2305.15425.
+18. Miller. Adding error bars to evals. arXiv:2411.00640.
+Author names and titles to be checked against each source before the confirmatory version.
+
 ## Appendix A: mathematical proofs
 Notation: N members, R rounds, m message tokens, P fixed prompt tokens per call, C codebook tokens, γ cached-price factor,
 ρ encoding ratio, α atom share, β prose ratio. Assumption A1: every call reads all earlier messages. A2: parallel rounds.

@@ -32,7 +32,7 @@ def yaxis(ymax, ticks=5):
     out = ""
     for i in range(ticks + 1):
         v = ymax * i / ticks; y = H - B - (H - B - T) * i / ticks
-        out += f'<line x1="{L - 4}" y1="{y}" x2="{W - R}" y2="{y}" stroke="#ddd"/><text x="{L - 8}" y="{y + 4}" font-size="11" text-anchor="end">{v:,.0f}</text>'
+        out += f'<line x1="{L - 4}" y1="{y}" x2="{W - R}" y2="{y}" stroke="#ddd"/><text x="{L - 8}" y="{y + 4}" font-size="11" text-anchor="end">{(f"{v:.1f}" if ymax < 10 else f"{v:,.0f}")}</text>'
     return out
 
 
@@ -87,3 +87,20 @@ def main(eval_json, outdir):
 
 if __name__ == "__main__":
     main(*sys.argv[1:])
+
+
+def multi_encoder_figure(multi_json, outdir, backend="tiktoken:o200k_base"):
+    """Figure 4: terse/en and D8 (guarded)/en token ratio per encoder model."""
+    d = json.load(open(multi_json))["encoders"]
+    names = [n for n in d if d[n].get(backend) and d[n]["valid"]]
+    arms = [("terse/en", "terse English"), ("d8g/en", "D8")]
+    body = yaxis(1.0); gw = (W - R - L) / max(len(names), 1); bw = gw / 3
+    for i, n in enumerate(names):
+        for j, (k, lab) in enumerate(arms):
+            v = d[n][backend][k]; h = (H - B - T) * v
+            x = L + i * gw + bw * (j + 0.5)
+            body += (f'<rect x="{x:.1f}" y="{H - B - h:.1f}" width="{bw:.1f}" height="{h:.1f}" fill="{COLORS[lab]}"/>'
+                     f'<text x="{x + bw / 2:.1f}" y="{H - B - h - 4:.1f}" font-size="10" text-anchor="middle">{v:.2f}</text>')
+        body += f'<text x="{L + i * gw + gw / 2:.1f}" y="{H - B + 14}" font-size="11" text-anchor="middle">{n} (n={d[n]["valid"]})</text>'
+    Path(outdir, "fig4-encoders.svg").write_text(svg(f"Tokens relative to English, by encoder model ({backend.split(':')[-1]})",
+                                                     "encoder model", "ratio to English", body, [(l, COLORS[l]) for _, l in arms]))
