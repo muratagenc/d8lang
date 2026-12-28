@@ -1,0 +1,15 @@
+{
+  "title": "Where do the tokens go in multi-agent LLM debate? A cost model, a codebook language (D8) and a claim ledger",
+  "upload_type": "publication",
+  "publication_type": "technicalnote",
+  "description": "Technical report v0.1 (pilot study) with code. A closed-form token-cost model of multi-agent LLM debate with proofs and proof tests, the D8 codebook language, a claim ledger and an atom guard, and pilot measurements on a real heterogeneous debate team. PDF: paper/paper.pdf. Protocol: docs/PREREGISTRATION.md.",
+  "creators": [
+    {"name": "Genc, Murat A."},
+    {"name": "Claude (Anthropic, Claude Opus 5.5, claude-opus-5-5)"},
+    {"name": "Grok (xAI, Grok 4.7, grok-4.7)"},
+    {"name": "Gemini (Google, Gemini 4 Carbon, gemini-4-carbon-high)"}
+  ],
+  "license": "MIT",
+  "keywords": ["multi-agent systems", "large language models", "multi-agent debate", "token efficiency", "agent communication language", "prompt compression"],
+  "access_right": "open"
+}
