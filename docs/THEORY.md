@@ -70,3 +70,22 @@ prefill time on uncached members.
 rho (per arm, per tokenizer), alpha, beta, the redundancy d, gamma per vendor, C, and the real N, R, P, m of debates.
 Then Theorems 1-5 predict savings that the session-level measurements must confirm (prediction vs measurement is
 itself a result).
+
+## Review corrections (Grok 4.7, 2026-12-28 02:00) - to be folded into the theorems
+1. Theorem 1, sequential rounds (dtv7 default): members of one round also read earlier members of the same round, so
+   history reads = N^2 m R(R-1)/2 + R m N(N-1)/2. The leader's synthesis adds about N R m. A transcript cap (60k chars)
+   bounds history: past the cap, A1 fails and history reads become linear in R (cap regime).
+   Matching the 13.3x pilot read/write ratio at N=10, R=2 needs P/m ~ 8.3 (large fixed prompt), consistent with Test A.
+2. Theorem 2: gamma is a PRICE factor; keep two forms. Token break-even: (1-rho) m (N(R-1)/2 + 1) > C.
+   Cost break-even: use input price p_in, output price p_out and cached price gamma p_in separately.
+   Session totals follow MEANS, not medians: o200k mean English 925, sum(d8)/sum(en) = 0.763, sum(d8)/sum(terse) = 0.875.
+   If every D8 message also carries an English form (README option), rho is replaced by rho + 1 for those messages and D8
+   never pays; the paper must state that the dual form is off in the D8 arm.
+3. Theorem 3 needs a tokenizer-stability assumption (an atom's token cost depends on neighbours under BPE).
+   alpha method must be stated: in-context share median 0.090 (0.034-0.220); space-joined spans 0.116 (0.060-0.235).
+   Report the in-context value; ceiling ~91%.
+4. Theorem 4: k = team-wide new claims per round; d = non-claim share of writes (includes questions and rhetoric).
+   The cost of building the ledger (extraction writes) must be added: + E per round.
+5. Theorem 5: writes also save u(t-a); total-token test is u(q+1)(t-a) > c e (+ table write).
+6. Latency: hidden reasoning tokens and parallel max-of-members wall time are outside (1-rho).
+To prove next: sequential-round totals with a cost-weighted break-even under cache prices; the context-cap regime.
