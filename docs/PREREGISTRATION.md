@@ -40,3 +40,39 @@ session tests. Exclusion rules fixed in advance: malformed encoder output is re-
 ## Reproducibility
 All scripts in tools/ (count_tokens.py, b05_eval.py, b05_alias.py, b05_ledger.py), versioned codebook with hash,
 raw counts and encoder outputs archived, exact model ids and dates logged.
+
+## Everything we measure (Murat 2026-12-28 01:54: "aim for the actual paper, measure everything we can")
+Every item, arm, encoder, tokenizer and model call is logged as one JSON row (raw data released where not private).
+
+Size and cost
+- tokens per tokenizer family: input, output, thinking/reasoning, cache-read, cache-write (where the vendor reports them)
+- bytes and characters; tokens per byte (tokenizer efficiency of each arm)
+- codebook / ledger / alias-table overhead, charged per call that carries it
+- money cost per call at published list prices (dated), and subscription-usage units where that is all we get
+- local compute for local models: prompt-eval and generation time, tokens/s, CPU/GPU time, peak RAM
+
+Speed
+- wall time per call, per round, per completed debate; time to first token where the client exposes it
+- prefill vs decode time (local models report both)
+
+Fidelity
+- atom keep-rate by type: file:line cites, numbers, identifiers, tags, negations (each separately)
+- round-trip: a DIFFERENT model decodes D8 back to English; semantic match vs the original (judge + exact atom diff)
+- meaning drift over rounds (does a claim's wording/status change as it is re-encoded)
+- hidden-content check: anything in D8 not present in its English line (interpretability / steganography risk)
+
+Quality of the team's work
+- comprehension quiz from each arm's text (blinded judge), per question type
+- decision agreement: does the team reach the same decision/verdict per arm; vote margins; dissent rate
+- task outcome where it exists: tests pass, review verdict, bench result
+- error rates: parse errors, fallbacks to English, retries, member drops
+
+Usability and learning
+- zero-shot vs few-shot: how many examples a model needs to write valid D8
+- per-model/vendor validity rate (who can and cannot use it)
+- encoder variance: same item encoded by 3+ models, spread of token counts
+- content breakdown: share of each message that is atoms vs prose (explains where savings can and cannot come from)
+- human readability: time and accuracy for a person reading the English vs the ledger (small, optional)
+
+Context of every number
+- exact model ids, client versions, tokenizer versions, codebook hash, date/time, network conditions noted
