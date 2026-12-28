@@ -2,7 +2,8 @@
 
 Backends:
   ollama:<model>  local Ollama, prompt_eval_count of a raw prompt (num_predict=1)
-  claude:<model>  Claude Code CLI, usage.input_tokens of `claude -p` minus the same call's baseline (empty-ish prompt)
+  claude:<model>  Claude Code CLI usage minus a baseline call. UNRELIABLE (agent loop adds 7-11k varying tokens);
+                  kept only for completeness, not used in results
   tiktoken:<enc>  OpenAI tokenizer, if the tiktoken package is installed
 Usage: python3 count_tokens.py BACKEND [BACKEND ...] < text
 """
@@ -22,7 +23,7 @@ def ollama(model: str, text: str) -> int:
 
 def _claude_raw(model: str, text: str) -> int:
     out = subprocess.run(["claude", "-p", "--model", model, "--output-format", "json", "--tools", "",
-                          "--strict-mcp-config", text], capture_output=True, text=True, timeout=600)
+                          "--strict-mcp-config"], input=text, capture_output=True, text=True, timeout=600)
     u = json.loads(out.stdout)["usage"]
     return int(u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0))
 
