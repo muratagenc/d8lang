@@ -10,7 +10,7 @@ from b05_eval import atoms
 
 deb = open(sys.argv[1]).read()
 raw = open(sys.argv[2]).read()
-i_en, i_d8 = raw.find("LEDGER-EN"), raw.find("LEDGER-D8")
+i_d8 = raw.rfind("LEDGER-D8"); i_en = raw.rfind("LEDGER-EN", 0, i_d8)   # last complete pair (models may print drafts)
 en, d8 = raw[i_en:i_d8].strip(" `\n"), raw[i_d8:].strip(" `\n")
 A = atoms(deb)
 out = {"atoms_in_debate": len(A)}
