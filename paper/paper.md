@@ -5,12 +5,12 @@ Murat A. Genc · Claude (Anthropic, Claude Opus 5.5) · Grok (xAI, Grok 4.7) · 
 **Technical report v0.1, 2026-12-28.** Pilot study. All data, code and the study protocol: [github.com/muratagenc/d8lang](https://github.com/muratagenc/d8lang) (MIT). The confirmatory study follows the pre-registered protocol (docs/PREREGISTRATION.md); results here are exploratory and labelled as such.
 
 ## Abstract
-Teams of LLM agents that debate spend most of their tokens re-reading each other. We give a closed-form token-cost model of multi-agent debate in which history reads grow with the square of members and rounds; prove when a shared codebook language pays for its own cost; bound any lossless encoding's saving by the share of verbatim evidence ("atoms": citations, numbers, tags); and show that a claim ledger replaces the quadratic history term with one bounded by new information. On a production debate team of 8-11 heterogeneous models, earlier member messages were 65% of all prompt bytes (87% in later rounds). A compact codebook language, D8, encoded real debate turns at 0.73-0.79 of English tokens across several encoder models (0.87-0.90 of a strong terse-English control), with a 248-token codebook. A claim ledger written in D8 was 0.57-0.66 of the history it replaces. A code-side atom guard makes evidence retention 100% by construction at a cost below 0.5% of tokens. Path aliases, in contrast, increased tokens, as the model predicts for short sessions.
+Teams of LLM agents that debate spend most of their tokens re-reading each other. We give a closed-form token-cost model of multi-agent debate in which history reads grow with the square of members and rounds; prove when a shared codebook language pays for its own cost; bound any lossless encoding's saving by the share of verbatim evidence ("atoms": citations, numbers, tags); and show that a claim ledger replaces the quadratic history term with one bounded by new information. On a production debate team of 8-11 heterogeneous models, earlier member messages were 65% of all prompt bytes (87% in later rounds). A compact codebook language, D8, encoded real debate turns at 0.73-0.79 of English tokens across several encoder models (0.87-0.90 of a strong terse-English control), with a 248-token codebook. A claim ledger written in D8 was 0.57-0.66 of the history it replaces. A code-side atom guard restores every citation, number and tag the encoder dropped, so their retention is 100% by construction, at a small token cost reported per encoder. Path aliases, in contrast, increased tokens, as the model predicts for short sessions.
 
 ## 1 Introduction
 Multi-agent debate (MAD) improves some answers but is expensive, and several studies find it does not beat cheaper baselines at equal compute. Most work on efficiency changes who talks (sparse topologies, pruning) or compresses prompts. We ask a narrower question with practical stakes for open-source agent teams: **how much can the language agents use with each other save, and where is the ceiling?** Our contributions:
-- a token-cost model of debate with five results (Section 3), each tested against measurements;
-- D8, a small, human-auditable codebook language, and an atom guard that makes evidence loss impossible by construction (Section 4);
+- a token-cost model of debate with five results (Section 3), each verified by proof tests and, where pilot data exist, compared with measurements;
+- D8, a small, human-auditable codebook language, and an atom guard that makes loss of citations, numbers and tags impossible by construction (negations are counted, not guarded) (Section 4);
 - measurements on a real, heterogeneous debate team, including a terse-English control, several encoder models and two tokenizer families (Section 6);
 - a negative result (aliases) explained by the model;
 - an open, pre-registered protocol and all tooling (MIT).
@@ -32,16 +32,16 @@ N members, R rounds, average message length m tokens, fixed prompt part P per ca
 **Theorem 5 (aliases).** An alias of a tokens for a t-token string used u times in text read q times, with a table entry of e tokens in each of c calls, saves tokens iff u(q+1)(t−a) > ce.
 
 ## 4 D8, the claim ledger and the atom guard
-D8 is a line-oriented ASCII language: one act per line (role, claim, cite, agree, gate, vote, keep, note …), a fixed codebook of short operators, and verbatim atoms. The codebook (≈248 tokens) is carried in the prompt prefix. A **claim ledger** lists each distinct claim once with an id (#c1 …), holders, status (agreed, disputed, open, refuted) and its atoms. The **atom guard** (d8lang.atoms.guard) compares the source and the encoding in code and appends any missing atom on a KEEP line, so evidence retention is 100% regardless of which model encodes; its cost is exactly the missing atoms' tokens. Because every D8 line has an English reading, D8 stays auditable by people and other models.
+D8 is a line-oriented ASCII language: one act per line (role, claim, cite, agree, gate, vote, keep, note …), a fixed codebook of short operators, and verbatim atoms. The codebook (≈248 tokens) is carried in the prompt prefix. A **claim ledger** lists each distinct claim once with an id (#c1 …), holders, status (agreed, disputed, open, refuted) and its atoms. The **atom guard** (d8lang.atoms.guard) compares the source and the encoding in code and appends any missing atom on a KEEP line, so retention of these atoms is 100% regardless of which model encodes (negations and paraphrased meaning are not covered by the guard and are checked separately); its cost is exactly the missing atoms' tokens. Because every D8 line has an English reading, D8 stays auditable by people and other models.
 
 ## 5 Method
-**Corpus.** 20 real member turns from 16 debates of a production team (dtv7), chosen by a fixed sha256 order, 5 per length quartile (median 2,960 bytes); 19 scored in the first encoding. The debates are internal software-engineering debates and are not released; hashes and statistics are. **Arms.** English (as written), terse English (fixed brevity instruction keeping all facts and atoms), D8. **Encoders.** One fixed prompt (tools/encode.py) for every encoder model. **Tokenizers.** OpenAI o200k_base (tiktoken) and Qwen3 (via Ollama prompt-eval counts). **Atoms.** file:line citations, numbers and bracket tags, checked by regular expressions; negations counted. **Read share (Test A).** 105 logged model calls matched to their debates; prompt bytes split into prior member messages, brief and the rest. **Ledger (Test C).** Three debates (21-50 KB of member messages) turned into a ledger in terse English and in D8; tokens and atoms compared with the full history.
+**Corpus.** 20 real member turns from 8 debates (drawn from 149 candidate turns in 16 result files) of a production team (dtv7), chosen by a fixed sha256 order, 5 per length quartile (median 2,960 bytes); 19 scored in the first encoding. The debates are internal software-engineering debates and are not released; hashes and statistics are. **Arms.** English (as written), terse English (fixed brevity instruction keeping all facts and atoms), D8. **Encoders.** One fixed prompt (tools/encode.py) for every encoder model. **Tokenizers.** OpenAI o200k_base (tiktoken) and Qwen3 (via Ollama prompt-eval counts). **Atoms.** file:line citations, numbers and bracket tags, checked by regular expressions; negations counted. **Read share (Test A).** 105 logged model calls matched to their debates; prompt bytes split into prior member messages, brief and the rest. **Ledger (Test C).** Three debates (21-50 KB of member messages) turned into a ledger in terse English and in D8; tokens and atoms compared with the full history.
 
 ## 6 Results (pilot)
 ### 6.1 Where the tokens go
 | part of prompt | share of all prompt bytes (105 calls) |
 |---|---|
-| earlier member messages | 64.8% (median per call 69.7%; later rounds 87.4%) |
+| earlier member messages | 64.8% (median per call 69.7%; later rounds 87%) |
 | brief | 7.9% |
 | rules, memory, code, task | 27.3% |
 Agents read 13.3× the bytes they wrote (143 calls), matching Theorem 1 with P/m ≈ 8.
@@ -63,7 +63,7 @@ MULTI_ENCODER_TABLE
 | s1 (21 KB) | 5,696 | 0.737 | 0.662 | 98.6% / 98.6% |
 | s2 (50 KB) | 14,293 | 0.742 | 0.626 | 93.5% / 96.1% |
 | s3 (41 KB) | 11,068 | 0.963 | 0.567 | 97.5% / 96.7% |
-These are single snapshots; by Theorem 4 the ledger's advantage grows with every round, because the history is re-read each round while the ledger grows only with new claims.
+These are single snapshots; by Theorem 4 (not yet measured per round) the ledger's advantage grows with every round, because the history is re-read each round while the ledger grows only with new claims.
 ![Figure 2. Total tokens per debate vs rounds predicted by Theorems 1, 2 and 4 with pilot parameters (N = 10).](figures/fig2-session-tokens-vs-rounds.svg)
 
 ### 6.5 Aliases: a negative result
@@ -84,8 +84,8 @@ Murat A. Genc led the project and made all research decisions. Claude (Opus 5.5)
 
 
 ## References
-1. Chen et al. AutoForm: beyond natural language for LLM agent communication. arXiv:2402.18439.
-2. Marro et al. Agora: a scalable communication protocol for networks of LLMs. arXiv:2410.11905.
+1. Chen et al. Beyond natural language: LLMs leveraging alternative formats for enhanced reasoning and communication (AutoForm). arXiv:2402.18439.
+2. Marro et al. A scalable communication protocol for networks of large language models (Agora). arXiv:2410.11905.
 3. Xu et al. Chain of Draft: thinking faster by writing less. arXiv:2502.18600.
 4. Renze & Guven. The benefits of a concise chain of thought. arXiv:2401.05618.
 5. Aytes et al. Sketch-of-Thought. arXiv:2503.05179.
@@ -93,7 +93,7 @@ Murat A. Genc led the project and made all research decisions. Claude (Opus 5.5)
 7. Pan et al. LLMLingua-2. Findings of ACL 2024.
 8. Li et al. Improving multi-agent debate with sparse communication topology. Findings of EMNLP 2024.
 9. Zeng et al. S2-MAD: breaking the token barrier in multi-agent debate. NAACL 2025.
-10. Zhang et al. AgentPrune: cut the crap, economical communication pipeline for LLM multi-agent systems. ICLR 2025.
+10. Zhang et al. Cut the crap: an economical communication pipeline for LLM-based multi-agent systems (AgentPrune). ICLR 2025.
 11. Du et al. Improving factuality and reasoning in language models through multiagent debate. arXiv:2305.14325.
 12. Zhang et al. If multi-agent debate is the answer, what is the question? arXiv:2502.08788.
 13. Smit et al. Should we be going MAD? A look at multi-agent debate strategies for LLMs. arXiv:2311.17371.
@@ -133,7 +133,7 @@ If a fraction alpha of a message's tokens are atoms that a lossless scheme must 
 can be shrunk at best to a ratio beta (0 < beta <= 1), then rho >= alpha + (1 - alpha) beta >= alpha.
 So the per-message saving is at most (1 - alpha)(1 - beta) < 1 - alpha.
 Proof. Atoms are copied token for token (they cost alpha m in any arm); prose costs at least beta (1 - alpha) m. QED.
-Pilot: median alpha = 0.119 (range 0.062-0.302), so word-level languages can never save more than about 88% per message,
+Pilot (space-joined atom spans): median alpha = 0.119 (range 0.062-0.302); in-context share 0.090 (0.034-0.220), see review corrections, so word-level languages can never save more than about 88% per message,
 and much less in atom-heavy turns. Measured rho = 0.79 corresponds to beta ~ 0.76 on prose.
 
 ### Theorem 4 (a claim ledger turns quadratic history into a function of information)
