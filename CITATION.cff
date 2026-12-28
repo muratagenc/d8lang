@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use d8lang, please cite it as below."
+title: "d8lang: a dense codebook language for multi-agent LLM teams"
+version: 0.0.1
+license: MIT
+repository-code: "https://github.com/muratagenc/d8lang"
+authors:
+  - family-names: Genc
+    given-names: Murat A.
+  - name: "Claude (Anthropic, Claude Opus 5.5, claude-opus-5-5)"
+  - name: "Grok (xAI, Grok 4.7, grok-4.7)"
+  - name: "Gemini (Google, Gemini 4 Carbon, gemini-4-carbon-high)"
