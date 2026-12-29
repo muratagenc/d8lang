@@ -11,6 +11,7 @@ CITE = re.compile(r"[\w./-]+\.\w+:\d+(?:[-,]\d+)*")
 NUM = re.compile(r"(?<![\w.:#-])\d+(?:\.\d+)?%?(?![\w])")
 TAG = re.compile(r"\[[a-z][a-z -]*\]")
 NEG = re.compile(r"\b(?:not|never|no|cannot)\b|n't\b", re.I)
+HEDGE = re.compile(r"\b(?:may|might|could|should|maybe|perhaps|possibly|probably|likely|unclear|unverified|seems?)\b", re.I)
 
 
 def extract(text: str) -> list[str]:
@@ -38,3 +39,8 @@ def guard(source: str, encoded: str) -> str:
 
 def negations(text: str) -> int:
     return len(NEG.findall(text))
+
+
+def hedges(text: str) -> int:
+    """Words that weaken a claim ("may fail" is not "fails"). An encoding must not have fewer."""
+    return len(HEDGE.findall(text))

@@ -60,6 +60,14 @@ class Codec(unittest.TestCase):
             self.assertIn(kind, [p.kind for p in env.problems])
             self.assertEqual(codec.render(env), SRC)              # English is used when D8 fails
 
+    def test_hedge_lost_fails_closed(self):
+        src = "The cache may fail under load (room.py:812); it could also be fine. NOT verified."
+        env = codec.finish(src, self.reply("risk cache fails under load room.py:812 NOT verified"))
+        self.assertIn("hedge_lost", [p.kind for p in env.problems])
+        self.assertFalse(env.ok)
+        env = codec.finish(src, self.reply("risk cache may fail load room.py:812 could be fine NOT verified"))
+        self.assertTrue(env.ok, env.problems)
+
     def test_prompt_and_plain(self):
         p = codec.encode_prompt("hello", "D8v1")
         self.assertIn(codebook.get("D8v1"), p)

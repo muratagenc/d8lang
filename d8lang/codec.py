@@ -9,6 +9,8 @@ Checks (structured, so a caller can repair, retry or fall back):
 - unknown_act: a line does not start with a codebook act, phrase or operator (or KEEP), after an optional #id
   (a literal "ACT " prefix copied from the codebook is removed first, see repair)
 - negation_lost: the D8 text has fewer negations (NOT, never, dissent, reject, missing, wrong) than the English
+- hedge_lost: the D8 text has fewer hedges (may, might, could, should, probably, ...) than the English, so a
+  tentative claim may have become a firm one ("may fail" -> "fails")
 - not_shorter: the D8 text is not shorter than the English (by bytes), so it would cost more than it saves
 Missing atoms are not an error: the atom guard appends them on a KEEP line (counted in `guard_added`).
 """
@@ -21,7 +23,7 @@ from . import atoms, codebook
 
 ENCODE_PROMPT = """Rewrite the message below in the D8 language defined by the codebook, as short as possible.
 Keep every fact, decision, disagreement and question. Copy VERBATIM every file:line citation, number, identifier
-and [tag]. Keep every negation (use NOT).
+and [tag]. Keep every negation (use NOT) and every hedge word (may, might, could, should, probably) as written.
 Start every line with a codebook word itself, e.g.:
 bug cache key NOT has session id room.py:812
 dissent #c2 BUT measure first
@@ -124,6 +126,8 @@ def finish(source: str, reply: str, version: str = codebook.DEFAULT, *, require_
         problems = []
     if codebook.negations(guarded) < atoms.negations(source):
         problems.append(Problem("negation_lost", 0, f"{codebook.negations(guarded)} < {atoms.negations(source)}"))
+    if atoms.hedges(guarded) < atoms.hedges(source):
+        problems.append(Problem("hedge_lost", 0, f"{atoms.hedges(guarded)} < {atoms.hedges(source)}"))
     if require_shorter and len(guarded.encode()) >= len(source.encode()):
         problems.append(Problem("not_shorter", 0, f"{len(guarded.encode())} >= {len(source.encode())} bytes"))
     env.problems = problems

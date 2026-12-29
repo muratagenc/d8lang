@@ -1,6 +1,6 @@
 """Live check of the codec with any model: encode 3 generic messages, run d8lang.codec.finish, print one JSON line each.
 
-Usage: python3 tools/live_codec_check.py BACKEND...   (BACKEND as in tools/encode.py, e.g. "cmd:claude -p --model sonnet")
+Usage: python3 tools/live_codec_check.py BACKEND...   (BACKEND as in tools/encode.py; quote empty values: "cmd:claude -p --tools ''")
 """
 from __future__ import annotations
 import json, sys, time

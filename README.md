@@ -39,13 +39,14 @@ system_prompt()                                # the block that teaches a model 
   MEMORY forms: one stored item per line with optional fields (status, holders, cites, how it was checked, source,
   expiry).
 - **Checks** (`codec.finish`): the reply must be JSON with a `d8` field; every line must start with a codebook word;
+  negations and hedges (may, might, could, should, probably) must not be lost;
   the atom guard restores any dropped citation, number or tag; negations must not be lost; D8 must be shorter than the
   English. Any problem means the English is used, and the problem is recorded.
 - **Memory forms** (`d8lang.memory`): built and parsed by code, so stored items are always valid D8.
 
 Live check (`tools/live_codec_check.py`, 3 generic messages, 2026-12-28): 9 of 9 encodings by Claude Sonnet, Claude
 Haiku and Grok 4.7 passed with the final codec, after two fixes found by this check (lines may start with operators; a literal "ACT"
-prefix is removed). D8 was 0.72-0.86 of the English bytes.
+prefix is removed). D8 was 0.75-0.90 of the English bytes (after the hedge check was added; 0.72-0.86 before it).
 
 Still planned: a multi-tokenizer cost tool and a public benchmark (dense vs English vs terse English).
 
