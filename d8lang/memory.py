@@ -24,6 +24,7 @@ class Item:
     st: str | None = None
     by: tuple[str, ...] = ()
     cite: tuple[str, ...] = ()
+    how: str | None = None
     src: str | None = None
     exp: str | None = None          # YYYY-MM-DD
 
@@ -46,7 +47,8 @@ def format_item(item: Item, version: str = codebook.DEFAULT) -> str:
         dt.date.fromisoformat(item.exp)
     parts = [f"{item.id} {item.act.lower()} {_clean(item.body)}"]
     for name, val in (("st", item.st), ("by", ",".join(_clean(x) for x in item.by)),
-                      ("cite", " ".join(_clean(x) for x in item.cite)), ("src", item.src), ("exp", item.exp)):
+                      ("cite", " ".join(_clean(x) for x in item.cite)), ("how", item.how), ("src", item.src),
+                      ("exp", item.exp)):
         if val:
             parts.append(f"{name} {_clean(val)}")
     return " | ".join(parts)

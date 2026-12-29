@@ -36,7 +36,8 @@ system_prompt()                                # the block that teaches a model 
 ```
 
 - **Codebooks** (`d8lang.codebook`): versioned and hashed. D8v1 is the pilot study's codebook, frozen. D8v1.1 adds
-  MEMORY forms: one stored item per line with optional fields (status, holders, cites, source, expiry).
+  MEMORY forms: one stored item per line with optional fields (status, holders, cites, how it was checked, source,
+  expiry).
 - **Checks** (`codec.finish`): the reply must be JSON with a `d8` field; every line must start with a codebook word;
   the atom guard restores any dropped citation, number or tag; negations must not be lost; D8 must be shorter than the
   English. Any problem means the English is used, and the problem is recorded.

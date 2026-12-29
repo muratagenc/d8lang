@@ -85,6 +85,11 @@ class Memory(unittest.TestCase):
         with self.assertRaises(ValueError):
             memory.parse_item("#c3 claim x | colour red")
 
+    def test_how_field_and_verified(self):
+        line = memory.format_item(memory.Item("#m7", "claim", "x", st="verified", how="cite resolver"))
+        self.assertEqual(line, "#m7 claim x | st verified | how cite resolver")
+        self.assertEqual(memory.parse_item(line).how, "cite resolver")
+
     def test_block_drops_expired(self):
         items = [memory.Item("#m1", "note", "old", exp="2026-01-01"), memory.Item("#m2", "gate", "keep tests green")]
         self.assertEqual(memory.block(items, today=dt.date(2026, 12, 28)), "#m2 gate keep tests green")

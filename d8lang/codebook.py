@@ -28,8 +28,9 @@ D8V1 = (
 
 MEMORY_FORMS = (
     "\nMEMORY: one stored item per line: #id ACT body | field value | field value. Fields are optional, in any order: "
-    "st status (agreed, disputed, open, refuted, done); by holders (comma list); cite evidence atoms; "
-    "src where it came from (session, file, person); exp valid until (YYYY-MM-DD). Same ACTS as messages."
+    "st status (agreed, disputed, open, refuted, verified, done); by holders (comma list); cite evidence atoms; "
+    "how how it was checked; src where it came from (session, file, person); exp valid until (YYYY-MM-DD). "
+    "Same ACTS as messages."
 )
 
 CODEBOOKS: dict[str, str] = {
@@ -38,8 +39,8 @@ CODEBOOKS: dict[str, str] = {
 }
 DEFAULT = "D8v1.1"
 
-STATUSES = ("agreed", "disputed", "open", "refuted", "done")
-FIELDS = ("st", "by", "cite", "src", "exp")
+STATUSES = ("agreed", "disputed", "open", "refuted", "verified", "done")
+FIELDS = ("st", "by", "cite", "how", "src", "exp")
 
 
 def get(version: str = DEFAULT) -> str:
