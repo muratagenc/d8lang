@@ -94,6 +94,18 @@ def negations(d8: str) -> int:
     return atoms.negations(d8) + len(re.findall(r"\b(?:" + "|".join(NEGATIVE_WORDS) + r")\b", d8))
 
 
+# Acts that carry an advice "should" ("grok should fix it" -> "recommend grok fix it"): each such line counts as one
+# kept hedge. Found in study E1 pilot 2: 10 of 14 "lost" hedges were advice-should turned into recommend lines.
+ADVICE_ACTS = ("recommend", "ask")
+
+
+def hedges(d8: str) -> int:
+    from . import atoms
+    lines = sum(1 for ln in d8.splitlines()
+                if re.match(r"^\s*(?:#[\w.-]+\s+)?(?:" + "|".join(ADVICE_ACTS) + r")\b", ln, re.I))
+    return atoms.hedges(d8) + lines
+
+
 def system_prompt(version: str = DEFAULT) -> str:
     """The block that teaches a model to READ (and write) D8: put it in a shared, cacheable prompt prefix."""
     return (f"=== D8 LANGUAGE ({version}, {digest(version)}) ===\n"

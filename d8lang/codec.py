@@ -9,7 +9,7 @@ Checks (structured, so a caller can repair, retry or fall back):
 - unknown_act: a line does not start with a codebook act, phrase or operator (or KEEP), after an optional #id
   (a literal "ACT " prefix copied from the codebook is removed first, see repair)
 - negation_lost: the D8 text has fewer negations (NOT, never, dissent, reject, missing, wrong) than the English
-- hedge_lost: the D8 text has fewer hedges (may, might, could, should, probably, ...) than the English, so a
+- hedge_lost (a recommend/ask line counts as keeping an advice "should"): the D8 text has fewer hedges (may, might, could, should, probably, ...) than the English, so a
   tentative claim may have become a firm one ("may fail" -> "fails")
 - not_shorter: the D8 text is not shorter than the English (by bytes), so it would cost more than it saves
 Missing atoms are not an error: the atom guard appends them on a KEEP line (counted in `guard_added`).
@@ -24,7 +24,8 @@ from . import atoms, codebook
 ENCODE_PROMPT = """Rewrite the message below in the D8 language defined by the codebook, as short as possible.
 Keep every fact, decision, disagreement and question. Copy VERBATIM every file:line citation, number, identifier
 and [tag]. Keep every negation (use NOT) and every hedge word (may, might, could, should, probably) as written.
-Start every line with a codebook word itself, e.g.:
+Copy code VERBATIM between ``` fences (code lines are not D8 lines).
+Start every other line with a codebook word itself, e.g.:
 bug cache key NOT has session id room.py:812
 dissent #c2 BUT measure first
 Reply with ONE line of JSON only, no code fence: {{"d8": "..."}}  (use \\n between D8 lines)
@@ -62,6 +63,7 @@ class Envelope:
     version: str
     hash: str
     guard_added: int = 0
+    rejected: str | None = None                     # the candidate that failed the checks (analysis only)
     problems: list[Problem] = dataclasses.field(default_factory=list)
 
     @property
@@ -76,7 +78,7 @@ class Envelope:
     @classmethod
     def from_dict(cls, d: dict) -> "Envelope":
         return cls(en=d["en"], d8=d.get("d8"), version=d["version"], hash=d["hash"],
-                   guard_added=int(d.get("guard_added", 0)),
+                   guard_added=int(d.get("guard_added", 0)), rejected=d.get("rejected"),
                    problems=[Problem(**p) for p in d.get("problems", [])])
 
 
@@ -106,8 +108,12 @@ def check(d8: str, version: str = codebook.DEFAULT) -> list[Problem]:
     (or an operator, or KEEP, the atom guard's line)."""
     known = codebook.keywords(version) | {"keep"}
     out = []
+    fenced = False
     for i, line in enumerate(d8.splitlines(), 1):
-        if not line.strip():
+        if line.strip().startswith("```"):        # code between fences is verbatim evidence, not D8 lines
+            fenced = not fenced
+            continue
+        if fenced or not line.strip():
             continue
         m = _LINE.match(line)
         if not m or m.group(2).lower() not in known:
@@ -142,13 +148,16 @@ def finish(source: str, reply: str, version: str = codebook.DEFAULT, *, require_
         problems = []
     if codebook.negations(guarded) < atoms.negations(source):
         problems.append(Problem("negation_lost", 0, f"{codebook.negations(guarded)} < {atoms.negations(source)}"))
-    if atoms.hedges(guarded) < atoms.hedges(source):
-        problems.append(Problem("hedge_lost", 0, f"{atoms.hedges(guarded)} < {atoms.hedges(source)}"))
+    kept = atoms.hedges(guarded) if terse else codebook.hedges(guarded)
+    if kept < atoms.hedges(source):
+        problems.append(Problem("hedge_lost", 0, f"{kept} < {atoms.hedges(source)}"))
     if require_shorter and len(guarded.encode()) >= len(source.encode()):
         problems.append(Problem("not_shorter", 0, f"{len(guarded.encode())} >= {len(source.encode())} bytes"))
     env.problems = problems
     if not problems:
         env.d8 = guarded
+    else:
+        env.rejected = guarded                      # kept for analysis only; never shown to a model
     return env
 
 

@@ -79,6 +79,23 @@ class Codec(unittest.TestCase):
         env = codec.finish(SRC, json.dumps({"terse": "Key lacks session id."}), form="terse")
         self.assertEqual(env.guard_added, 3)                         # atom guard applies to terse too
 
+    def test_fenced_code_is_verbatim_not_grammar(self):
+        src = "The fix is below; it may still fail for 2 cases (retry.py:12).\n```\ntry:\n    run()\nexcept OSError:\n    pass\n```\nI am NOT sure about 2."
+        d8 = "fix below may fail 2 cases retry.py:12\n```\ntry:\n    run()\nexcept OSError:\n    pass\n```\nnote NOT sure 2"
+        self.assertEqual(codec.check(d8), [])
+        env = codec.finish(src, self.reply(d8), require_shorter=False)
+        self.assertTrue(env.ok, env.problems)
+        self.assertIn("```", codec.encode_prompt("x"))
+
+    def test_advice_should_kept_by_recommend_line(self):          # E1 pilot 2: 10 of 14 "lost" hedges
+        src = "Grok should fix item 1 (retry.py:12). It should be quick, NOT risky."
+        env = codec.finish(src, self.reply("recommend grok fix item 1 retry.py:12\nnote quick should NOT risky"))
+        self.assertTrue(env.ok, env.problems)
+        env = codec.finish(src, self.reply("fix grok item 1 retry.py:12\nnote quick NOT risky"))
+        self.assertIn("hedge_lost", [p.kind for p in env.problems])
+        self.assertIsNotNone(env.rejected)                          # the failed candidate is kept for analysis
+        self.assertIsNone(env.d8)
+
     def test_prompt_and_plain(self):
         p = codec.encode_prompt("hello", "D8v1")
         self.assertIn(codebook.get("D8v1"), p)
