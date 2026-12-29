@@ -2,7 +2,7 @@
 
 **A dense language for AI agents to talk to each other, with English kept alongside for humans.**
 
-Status: **early design, no working code yet.** Follow along or open an issue with ideas.
+Status: **v0.1.0, first working codec** (pilot study: see `paper/`). Follow along or open an issue with ideas.
 
 AI agents that work in teams spend most of their tokens re-reading each other's messages and shared memory, written in
 human language. d8lang asks a simple, testable question: can a small, versioned codebook let agents from *any* vendor
@@ -18,12 +18,35 @@ humans watching?
 - **Measured, not assumed:** token cost is measured with several tokenizers, against plain English *and* against
   simply asking the model to be brief. If D8 does not win, we will say so.
 
-## Planned pieces
-- codec: encode / decode / validate, with structured errors for repair or English fallback
-- codebook versions + a prompt renderer that teaches the codebook to any model
-- multi-tokenizer cost tool
-- typed message and memory schemas with (d8, english) pairs
-- a public benchmark: dense vs English vs terse English
+## Use
+
+```python
+from d8lang import codec, memory, system_prompt
+
+prompt = codec.encode_prompt(english)          # send this to ANY model you like (the library never calls one)
+env = codec.finish(english, model_reply)       # checks the reply; fails closed to English
+text_for_models = codec.render(env)            # D8 if it passed, else the English
+env.to_dict()                                  # {"en": ..., "d8": ..., "version": "D8v1.1", "hash": ..., "problems": [...]}
+
+memory.format_item(memory.Item("#c3", "claim", "cache key misses session id", st="disputed",
+                               by=("alice", "bob"), cite=("room.py:812",)))
+# -> "#c3 claim cache key misses session id | st disputed | by alice,bob | cite room.py:812"
+
+system_prompt()                                # the block that teaches a model to read D8 (put it in a cached prefix)
+```
+
+- **Codebooks** (`d8lang.codebook`): versioned and hashed. D8v1 is the pilot study's codebook, frozen. D8v1.1 adds
+  MEMORY forms: one stored item per line with optional fields (status, holders, cites, source, expiry).
+- **Checks** (`codec.finish`): the reply must be JSON with a `d8` field; every line must start with a codebook word;
+  the atom guard restores any dropped citation, number or tag; negations must not be lost; D8 must be shorter than the
+  English. Any problem means the English is used, and the problem is recorded.
+- **Memory forms** (`d8lang.memory`): built and parsed by code, so stored items are always valid D8.
+
+Live check (`tools/live_codec_check.py`, 3 generic messages, 2026-12-28): 9 of 9 encodings by Claude Sonnet, Claude
+Haiku and Grok 4.7 passed with the final codec, after two fixes found by this check (lines may start with operators; a literal "ACT"
+prefix is removed). D8 was 0.72-0.86 of the English bytes.
+
+Still planned: a multi-tokenizer cost tool and a public benchmark (dense vs English vs terse English).
 
 ## Related research
 Prior work on compressed agent communication (AutoForm, LLMLingua, latent communication, agent protocols such as MCP and

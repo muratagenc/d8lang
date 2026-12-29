@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "d8lang"
-version = "0.0.1"
+version = "0.1.0"
 description = "A dense, versioned codebook language for AI agents, with English alongside"
 readme = "README.md"
 license = {text = "MIT"}
