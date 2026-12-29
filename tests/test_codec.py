@@ -68,6 +68,17 @@ class Codec(unittest.TestCase):
         env = codec.finish(src, self.reply("risk cache may fail load room.py:812 could be fine NOT verified"))
         self.assertTrue(env.ok, env.problems)
 
+    def test_terse_control_form(self):
+        p = codec.encode_prompt("hello", form="terse")
+        self.assertIn('{"terse": "..."}', p)
+        self.assertNotIn("CODEBOOK", p)
+        env = codec.finish(SRC, json.dumps({"terse": "Disagree: key lacks session id (room.py:812); 2 sessions may "
+                                                     "collide. Add it [unverified]. NOT ok."}), form="terse")
+        self.assertTrue(env.ok, env.problems)                       # plain English lines are fine in terse form
+        self.assertEqual(env.version, "terse")
+        env = codec.finish(SRC, json.dumps({"terse": "Key lacks session id."}), form="terse")
+        self.assertEqual(env.guard_added, 3)                         # atom guard applies to terse too
+
     def test_prompt_and_plain(self):
         p = codec.encode_prompt("hello", "D8v1")
         self.assertIn(codebook.get("D8v1"), p)

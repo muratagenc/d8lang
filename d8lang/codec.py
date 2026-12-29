@@ -35,6 +35,16 @@ Reply with ONE line of JSON only, no code fence: {{"d8": "..."}}  (use \\n betwe
 {text}
 """
 
+# The terse-English CONTROL arm of the study (docs/PREREGISTRATION.md): same rules, no codebook. Any language must beat it.
+TERSE_PROMPT = """Rewrite the message below in the shortest clear English you can.
+Keep every fact, decision, disagreement and question. Copy VERBATIM every file:line citation, number, identifier
+and [tag]. Keep every negation and every hedge word (may, might, could, should, probably) as written.
+Reply with ONE line of JSON only, no code fence: {{"terse": "..."}}
+
+=== MESSAGE
+{text}
+"""
+
 _LINE = re.compile(r"^\s*(?:(#[\w.-]+)\s+)?([A-Za-z]+)\b(.*)$")
 
 
@@ -70,12 +80,15 @@ class Envelope:
                    problems=[Problem(**p) for p in d.get("problems", [])])
 
 
-def encode_prompt(text: str, version: str = codebook.DEFAULT) -> str:
+def encode_prompt(text: str, version: str = codebook.DEFAULT, form: str = "d8") -> str:
+    """form "d8" (the language) or "terse" (the terse-English control: same checks except the D8 line grammar)."""
+    if form == "terse":
+        return TERSE_PROMPT.format(text=text)
     return ENCODE_PROMPT.format(codebook=codebook.get(version), text=text)
 
 
-def read_reply(reply: str) -> str | None:
-    """The "d8" value from a model reply (tolerates code fences and text around the JSON). None if absent."""
+def read_reply(reply: str, key: str = "d8") -> str | None:
+    """The `key` value from a model reply (tolerates code fences and text around the JSON). None if absent."""
     s = (reply or "").strip()
     for cand in [s, *re.findall(r"\{.*\}", s, re.S)]:
         cand = re.sub(r"^```\w*\s*|\s*```$", "", cand.strip())
@@ -83,8 +96,8 @@ def read_reply(reply: str) -> str | None:
             v = json.loads(cand)
         except ValueError:
             continue
-        if isinstance(v, dict) and isinstance(v.get("d8"), str):
-            return v["d8"]
+        if isinstance(v, dict) and isinstance(v.get(key), str):
+            return v[key]
     return None
 
 
@@ -108,10 +121,13 @@ def repair(d8: str) -> str:
 
 
 def finish(source: str, reply: str, version: str = codebook.DEFAULT, *, require_shorter: bool = True,
-           max_unknown: int = 0) -> Envelope:
-    """Turn a model's encoding reply into an Envelope. Fails closed: any problem -> d8=None (English is used)."""
-    env = Envelope(en=source, d8=None, version=version, hash=codebook.digest(version))
-    d8 = read_reply(reply)
+           max_unknown: int = 0, form: str = "d8") -> Envelope:
+    """Turn a model's encoding reply into an Envelope. Fails closed: any problem -> d8=None (English is used).
+    form "terse": the reply's "terse" text gets every check except the D8 line grammar (version is then "terse")."""
+    terse = form == "terse"
+    env = Envelope(en=source, d8=None, version="terse" if terse else version,
+                   hash="-" if terse else codebook.digest(version))
+    d8 = read_reply(reply, "terse" if terse else "d8")
     if d8 is None:
         env.problems.append(Problem("reply_not_json", 0, (reply or "")[:80]))
         return env
@@ -121,7 +137,7 @@ def finish(source: str, reply: str, version: str = codebook.DEFAULT, *, require_
         return env
     guarded = atoms.guard(source, d8)
     env.guard_added = len(atoms.missing(source, d8))
-    problems = check(guarded, version)
+    problems = [] if terse else check(guarded, version)
     if len(problems) <= max_unknown:
         problems = []
     if codebook.negations(guarded) < atoms.negations(source):
